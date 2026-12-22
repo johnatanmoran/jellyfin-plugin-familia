@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html><head><title>Familia</title></head><body>
+<div id="familiaPage" data-role="page" class="page type-interior pluginConfigurationPage">
+<div data-role="content"><div class="content-primary">
+<style>
+#fam {max-width:42rem;margin:auto;padding:1rem}
+#fam button,#fam select,#fam input {background:#263449;color:white;border:1px solid #738398;border-radius:.65rem;padding:.8rem;font:inherit;max-width:100%;box-sizing:border-box}
+#fam button {cursor:pointer} #fam button:disabled {opacity:.5}
+#fam .row {display:flex;gap:.55rem;align-items:center;flex-wrap:wrap;margin:.8rem 0}
+#fam .grow {flex:1;min-width:6em;overflow-wrap:anywhere}
+#fam article {background:#162233;color:white;touch-action:none;user-select:none;text-align:center;padding:1em;border-radius:1.2em;overflow-wrap:anywhere;cursor:grab}
+#fam img {height:29vh;max-width:100%;object-fit:contain;border-radius:.7em}
+#fam [data-n] {flex:1;font-weight:bold}
+#fam [data-n="0"] {background:#096850}
+#fam [data-n="1"] {background:#4353ac}
+#fam [data-n="2"] {background:#993449}
+#fam summary {cursor:pointer;font-size:1.2em}
+#fam output {display:block;color:#ffad98}
+</style>
+<section id="fam">
+<div class="row"><h1 class="grow">Familia</h1><button id="refreshFam">Actualizar</button></div>
+<details><summary>Perfiles de usuario</summary>
+<p>Infantil solo ve títulos infantiles. Teen incluye también los de adolescentes. Adulto incluye los pendientes. Se mantienen los demás límites de Jellyfin.</p>
+<div id="profilesFam"></div></details>
+<output role="alert"></output>
+<div class="row"><select aria-label="Clasificación"><option value="-1">Pendientes</option><option value="0">Infantil</option><option value="1">Teen</option><option value="2">Adulto</option></select>
+<input class="grow" type="search" placeholder="Buscar título" aria-label="Buscar título"></div>
+<div class="row"><span class="grow" aria-live="polite"></span><button id="skipFam">Saltar</button><button id="undoFam">Deshacer</button></div>
+<article hidden><img draggable="false" alt=""><h2></h2><p></p><small>Desliza la ficha o pulsa una opción</small></article>
+<div class="row" id="choicesFam"><button data-n="0">← Infantil</button><button data-n="1">↑ Teen</button><button data-n="2">Adulto →</button></div>
+</section>
+<script>
+(function(){
+ const root=document.querySelector('#fam'), q=s=>root.querySelector(s);
+ const filter=q('select'), search=q('input'), card=q('article'), poster=q('img');
+ let items=[], queue=[], last, busy=false, start;
+ const names=['Infantil','Teen','Adulto'];
+ function api(path,post=false){
+   return ApiClient.ajax({type:post?'POST':'GET',url:ApiClient.getUrl('Familia/'+path),...(post?{}:{dataType:'json'})});
+ }
+ async function run(fn){
+   if(busy)return;
+   busy=true; root.inert=true; q('output').textContent='';
+   try {await fn()} catch(e){q('output').textContent='No se pudo completar la operación. Actualiza el panel y revisa los permisos.'}
+   finally {busy=false;root.inert=false}
+ }
+ function rebuild(){
+   const term=search.value.toLowerCase();
+   queue=items.filter(i=>i.Level===Number(filter.value)&&i.Name.toLowerCase().includes(term));
+   draw();
+ }
+ function draw(){
+   const i=queue[0];
+   q('span').textContent=queue.length?queue.length+' en esta lista':'Sin títulos en esta lista';
+   q('#undoFam').disabled=!last;q('#skipFam').disabled=queue.length<2;
+   card.hidden=!i;q('#choicesFam').style.display=i?'flex':'none';
+   if(!i)return;
+   poster.hidden=false;poster.onerror=()=>poster.hidden=true;
+   poster.src=ApiClient.getImageUrl(i.Id,{type:'Primary',maxHeight:500});
+   q('h2').textContent=i.Name;
+   q('article p').textContent=[i.Kind==='Series'?'Serie completa':i.Kind,i.Year,i.Rating].filter(Boolean).join(' · ');
+ }
+ function classify(n){
+   const i=queue[0];
+   if(!i||i.Level===n)return;
+   run(async()=>{
+     await api('Items/'+i.Id+'/'+n+'/'+i.Level,true);
+     last={i,old:i.Level};i.Level=n;queue.shift();draw();
+   });
+ }
+ q('#undoFam').onclick=()=>run(async()=>{
+   const {i,old}=last;
+   await api('Items/'+i.Id+'/'+old+'/'+i.Level,true);
+   i.Level=old;last=null;filter.value=old;search.value='';rebuild();
+ });
+ q('#skipFam').onclick=()=>{queue.push(queue.shift());draw()};
+ filter.onchange=search.oninput=rebuild;
+ root.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>classify(+b.dataset.n));
+ card.onpointerdown=e=>{
+   if(!e.isPrimary||busy||e.button!==0)return;
+   card.setPointerCapture(e.pointerId);start=e;
+ };
+ card.onpointermove=e=>{
+   if(start&&start.pointerId===e.pointerId)card.style.transform='translate('+(e.clientX-start.clientX)*.35+'px,'+(e.clientY-start.clientY)*.35+'px)';
+ };
+ card.onlostpointercapture=()=>{start=null;card.style.transform=''};
+ card.onpointerup=e=>{
+   if(!start||start.pointerId!==e.pointerId)return;
+   const x=e.clientX-start.clientX,y=e.clientY-start.clientY;
+   card.onlostpointercapture();
+   if(Math.abs(x)>75&&Math.abs(x)>Math.abs(y)*1.3)classify(x<0?0:2);
+   else if(y< -75&&-y>Math.abs(x)*1.3)classify(1);
+ };
+ function profile(u){
+   const row=document.createElement('div'), label=document.createElement('span');
+   row.className='row';label.className='grow';label.textContent=u.Name;row.append(label);
+   if(u.Admin||u.Level<0)row.append(u.Admin?'Administrador':'Política personalizada');
+   else{
+     const s=document.createElement('select');s.setAttribute('aria-label',u.Name);
+     names.forEach((v,n)=>s.add(new Option(v,n)));s.value=u.Level;
+     s.onchange=()=>{
+       const n=+s.value;s.value=u.Level;
+       if(confirm('¿Asignar el perfil '+names[n]+' a '+u.Name+'?'))run(async()=>{
+         await api('Profiles/'+u.Id+'/'+n,true);s.value=u.Level=n;
+       });
+     };row.append(s);
+   }
+   return row;
+ }
+ function load(){run(async()=>{
+   const profiles=await api('Profiles');
+   q('#profilesFam').replaceChildren(...profiles.map(profile));
+   items=await api('Items');last=null;rebuild();
+ })}
+ q('#refreshFam').onclick=load;
+ root.closest('[data-role=page]').addEventListener('pageshow',load);
+ draw();load();
+})();
+</script>
+</div></div></div></body></html>
