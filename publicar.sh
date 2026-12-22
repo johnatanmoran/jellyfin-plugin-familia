@@ -13,9 +13,5 @@ if ! gh repo view "$repo" >/dev/null 2>&1; then
 fi
 test "$(gh api repos/$repo --jq .private)" = false
 git push "https://github.com/$repo.git" main:main
-if ! gh api "repos/$repo/pages" >/dev/null 2>&1; then
-  gh api -X POST "repos/$repo/pages" -f build_type=workflow --silent
-fi
-test "$(gh api repos/$repo/pages --jq .build_type)" = workflow
 git tag -l | grep -qx v0.1.1 || git tag v0.1.1 main
 git push "https://github.com/$repo.git" refs/tags/v0.1.1

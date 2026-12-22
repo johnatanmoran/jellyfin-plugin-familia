@@ -12,19 +12,16 @@ Capturas del panel con una película y cuentas ficticias. En tu servidor se usan
 
 ## Instalación desde el catálogo
 
-Después de publicar, abre Panel de control → Plugins → Repositorios → +, escribe Familia y añade esta dirección.
-
-`https://johnatanmoran.github.io/jellyfin-plugin-familia/manifest.json`
-
-En Catálogo, instala Familia y reinicia Jellyfin. Si Pages aún no está disponible, usa como alternativa la fuente de GitHub Releases una vez publicada la primera versión.
+Abre Panel de control → Plugins → Repositorios → +, escribe Familia y añade esta dirección.
 
 `https://github.com/johnatanmoran/jellyfin-plugin-familia/releases/latest/download/manifest.json`
 
+En Catálogo, instala Familia y reinicia Jellyfin.
 ## Publicación
 
-Para la primera publicación desde el ZIP del proyecto, abre la carpeta extraída con Bash, Git y GitHub CLI configurados para johnatanmoran. Ejecuta `gh auth setup-git` y después `bash publicar.sh`. El script crea el repositorio público si hace falta, sube main, activa Pages con GitHub Actions y envía la etiqueta v0.1.1. Si Pages ya usa una rama, selecciona GitHub Actions en Settings → Pages antes de continuar.
+GitHub Releases aloja el catálogo. Si activas Pages con GitHub Actions antes de enviar una etiqueta, el flujo también publicará una copia en Pages.
 
-Para futuras versiones aumenta Version en src/Familia.csproj y actualiza NOTES.md. Confirma los cambios, sube main y envía la etiqueta correspondiente, por ejemplo `git tag v0.1.1 && git push origin v0.1.1` desde un clon con origin configurado. Cada etiqueta debe ser nueva y superior a la anterior. Actions compila, prueba el panel, empaqueta la DLL, genera dist/manifest.json con el MD5 del ZIP y publica en Releases y Pages. El catálogo ofrece la última versión. Comprueba ambos trabajos en Actions y abre el manifiesto antes de compartir la fuente.
+Para futuras versiones aumenta Version en src/Familia.csproj y actualiza NOTES.md. Confirma los cambios, sube main y envía la etiqueta correspondiente, por ejemplo `git tag v0.1.2 && git push origin v0.1.2` desde un clon con origin configurado. Cada etiqueta debe ser nueva y superior a la anterior. Actions compila, prueba el panel, empaqueta la DLL, genera dist/manifest.json con el MD5 del ZIP y publica en Releases y Pages. El catálogo ofrece la última versión. Comprueba ambos trabajos en Actions y abre el manifiesto antes de compartir la fuente.
 
 ## Instalación manual y uso
 

@@ -34,6 +34,7 @@ jobs:
         with:
           path: dist
   pages:
+    if: github.event.repository.has_pages
     needs: release
     environment:
       name: github-pages
