@@ -87,7 +87,7 @@ public sealed class FamiliaController(ILibraryManager library, IUserManager user
     [HttpGet("Profiles")]
     public IActionResult Profiles() => Ok(users.Users.Select(u => {
         var policy = users.GetUserDto(u).Policy;
-        return new { u.Id, Name = u.Username, Admin = policy.IsAdministrator, Level = Profile(policy) };
+        return new { u.Id, Name = u.Username, HasImage = u.ProfileImage != null, Admin = policy.IsAdministrator, Level = Profile(policy) };
     }).ToArray());
 
     [HttpPost("Profiles/{id:guid}/{level:int}")]

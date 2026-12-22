@@ -9,7 +9,9 @@
 #fam .row {display:flex;gap:.55rem;align-items:center;flex-wrap:wrap;margin:.8rem 0}
 #fam .grow {flex:1;min-width:6em;overflow-wrap:anywhere}
 #fam article {background:#162233;color:white;touch-action:none;user-select:none;text-align:center;padding:1em;border-radius:1.2em;overflow-wrap:anywhere;cursor:grab}
-#fam img {height:29vh;max-width:100%;object-fit:contain;border-radius:.7em}
+#fam article img {height:29vh;max-width:100%;object-fit:contain;border-radius:.7em}
+#fam .avatar {display:grid;place-items:center;width:42px;height:42px;background:#374e68;border-radius:50%;overflow:hidden;color:white;font-weight:bold}
+#fam .avatar img {width:42px;height:42px;object-fit:cover}
 #fam [data-n] {flex:1;font-weight:bold}
 #fam [data-n="0"] {background:#096850}
 #fam [data-n="1"] {background:#4353ac}
@@ -55,10 +57,12 @@
    q('#undoFam').disabled=!last;q('#skipFam').disabled=queue.length<2;
    card.hidden=!i;q('#choicesFam').style.display=i?'flex':'none';
    if(!i)return;
-   poster.hidden=false;poster.onerror=()=>poster.hidden=true;
-   poster.src=ApiClient.getImageUrl(i.Id,{type:'Primary',maxHeight:500});
+   poster.alt="Portada de "+i.Name;poster.hidden=false;
+   const types=["Primary","Thumb","Backdrop"];
+   function next(){if(!types.length){poster.hidden=true;return}poster.src=ApiClient.getImageUrl(i.Id,{type:types.shift(),maxHeight:700})}
+   poster.onerror=next;next();
    q('h2').textContent=i.Name;
-   q('article p').textContent=[i.Kind==='Series'?'Serie completa':i.Kind,i.Year,i.Rating].filter(Boolean).join(' · ');
+   q('article p').textContent=[i.Kind==="Series"?"Serie completa":i.Kind==="Movie"?"Película":i.Kind,i.Year,i.Rating].filter(Boolean).join(' · ');
  }
  function classify(n){
    const i=queue[0];
@@ -93,7 +97,9 @@
  };
  function profile(u){
    const row=document.createElement('div'), label=document.createElement('span');
-   row.className='row';label.className='grow';label.textContent=u.Name;row.append(label);
+   row.className='row';label.className='grow';label.textContent=u.Name;const avatar=document.createElement("span");avatar.className="avatar";avatar.textContent=u.Name.slice(0,1).toUpperCase();
+   if(u.HasImage){const photo=new Image();photo.alt="";photo.onload=()=>avatar.replaceChildren(photo);photo.src=ApiClient.getUrl("UserImage",{userId:u.Id,maxWidth:100});}
+   row.append(avatar,label);
    if(u.Admin||u.Level<0)row.append(u.Admin?'Administrador':'Política personalizada');
    else{
      const s=document.createElement('select');s.setAttribute('aria-label',u.Name);
